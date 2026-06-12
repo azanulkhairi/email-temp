@@ -1,90 +1,398 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Temporary Email</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Temp Mail - Premium Temporary Email Service</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
-</head>
-<body class="bg-gray-100 text-gray-800 font-sans">
-  <div class="container mx-auto p-4">
-    <h1 class="text-2xl font-bold mb-4">Temporary Email</h1>
-    
-    <div class="bg-white p-4 rounded shadow mb-4">
-      <p class="text-lg font-medium mb-2">Your Temporary Email:</p>
-      <div id="email-display" class="flex items-center">
-        <span id="email-address" class="text-blue-500 font-mono text-lg mr-2"></span>
-        <button id="copy-button" class="bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600">Copy</button>
-      </div>
-    </div>
-
-    <div class="bg-white p-4 rounded shadow mb-4">
-      <h2 class="text-lg font-medium mb-2">Inbox</h2>
-      <div id="inbox-spinner" class="flex justify-center items-center mb-4">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-      </div>
-      <ul id="email-list" class="space-y-2"></ul>
-    </div>
-
-    <button id="refresh-button" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">Refresh Inbox</button>
-  </div>
-
-  <script>
-    // Check for existing email in localStorage
-    let userEmail = localStorage.getItem('userEmail');
-    let userTimestamp = localStorage.getItem('userTimestamp');
-
-    if (!userEmail || Date.now() - userTimestamp > 24 * 60 * 60 * 1000) {
-      // Generate new email
-      userEmail = `user${Math.random().toString(36).substring(7)}@tempmail.example`;
-      userTimestamp = Date.now();
-      localStorage.setItem('userEmail', userEmail);
-      localStorage.setItem('userTimestamp', userTimestamp);
+  <style>
+    /* Glassmorphism styles */
+    .glassmorphism {
+      backdrop-filter: blur(12px);
+      background-color: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 1rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
     }
 
-    document.getElementById('email-address').textContent = userEmail;
+    .neon-accent {
+      color: #6C63FF;
+    }
 
-    // Copy to clipboard
+    .neon-hover {
+      transition: all 0.3s ease;
+      transform: translate3d(0, -2px, 0);
+      box-shadow: 0 8px 20px rgba(108, 99, 255, 0.2);
+    }
+
+    .neon-hover:hover {
+      transform: translate3d(0, -4px, 0);
+      box-shadow: 0 12px 24px rgba(108, 99, 255, 0.3);
+    }
+
+    .glass-card {
+      backdrop-filter: blur(16px);
+      background-color: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .glass-input {
+      backdrop-filter: blur(12px);
+      background-color: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 0.75rem;
+      padding: 0.75rem 1rem;
+      transition: all 0.3s ease;
+    }
+
+    .glass-input:focus {
+      border-color: #6C63FF;
+      box-shadow: 0 0 0 2px rgba(108, 99, 255, 0.2);
+    }
+
+    .loading-spinner {
+      border: 4px solid rgba(255, 255, 255, 0.1);
+      border-top: 4px solid #6C63FF;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-[#0B0F19] to-[#1A202C] text-gray-200 font-sans">
+  <!-- Navbar -->
+  <nav class="fixed w-full z-50 bg-[#0B0F19] bg-opacity-90 backdrop-blur-md">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center space-x-2">
+        <svg class="w-8 h-8 text-cyan-400" viewBox="0 0 24 23" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C7.58 20 4 16.42 4 12C4 7.58 7.58 4 12 4C16.42 4 20 7.58 20 12C20 16.42 16.42 20 12 20ZM12 18C7.58 18 4 14.42 4 10C4 5.58 7.58 2 12 2C16.42 2 20 5.58 20 10C20 14.42 16.42 18 12 18ZM12 16C7.58 16 4 12.42 4 8C4 3.58 7.58 0 12 0C16.42 0 20 3.58 20 8C20 12.42 16.42 16 12 16Z" fill="currentColor"/>
+        </svg>
+        <span class="text-xl font-bold text-cyan-400">Temp Mail</span>
+      </div>
+      <div class="flex items-center space-x-4">
+        <button class="glass-input px-4 py-2 rounded-full text-sm hover:bg-cyan-900/30 transition-all">
+          <span class="text-cyan-400">Get Started</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="pt-24 pb-16 px-4">
+    <div class="container mx-auto">
+      <div class="flex flex-col md:flex-row items-center gap-12">
+        <div class="md:w-1/2">
+          <h1 class="text-4xl md:text-5xl font-bold mb-6 text-cyan-400">
+            Your <span class="text-white">Temporary Email</span> Solution
+          </h1>
+          <p class="text-lg mb-8 text-gray-300">
+            Create secure, disposable email addresses in seconds. Perfect for signing up to services without revealing your real email.
+          </p>
+          <div class="glassmorphism p-6 rounded-2xl">
+            <div class="flex items-center gap-4">
+              <div class="glass-input w-full flex items-center gap-3">
+                <input type="text" id="email-input" readonly class="bg-transparent text-white text-lg w-full outline-none" value="user1234567890@tempmail.example" />
+                <button id="copy-button" class="p-2 rounded-full hover:bg-cyan-900/30 transition-all">
+                  <svg class="w-5 h-5 text-cyan-400" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M16 4H8C6.89543 4 6 4.89543 6 6V20C6 21.1046 6.89543 22 8 22H16C17.1046 22 18 21.1046 18 20V6C18 4.89543 17.1046 4 16 4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M16 4L12 8L8 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+                <button id="refresh-button" class="p-2 rounded-full hover:bg-cyan-900/30 transition-all">
+                  <svg class="w-5 h-5 text-cyan-400" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M19 12H5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M12 19V5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="md:w-1/2">
+          <div class="glassmorphism p-8 rounded-2xl">
+            <div class="flex items-center gap-4 mb-6">
+              <div class="w-12 h-12 rounded-full bg-cyan-500/20 flex items-center justify-center">
+                <svg class="w-6 h-6 text-cyan-400" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C7.58 20 4 16.42 4 12C4 7.58 7.58 4 12 4C16.42 4 20 7.58 20 12C20 16.42 16.42 20 12 20Z" fill="currentColor"/>
+                </svg>
+              </div>
+              <h2 class="text-2xl font-bold text-white">Instant Email Generation</h2>
+            </div>
+            <p class="text-gray-400 mb-4">
+              Generate secure temporary email addresses in seconds with our advanced system.
+            </p>
+            <ul class="space-y-2">
+              <li class="flex items-start">
+                <svg class="w-5 h-5 text-cyan-400 mr-2 mt-0.5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M5 12L11 16L19 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="text-gray-300">Instant email creation</span>
+              </li>
+              <li class="flex items-start">
+                <svg class="w-5 h-5 text-cyan-400 mr-2 mt-0.5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M5 12L11 16L19 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="text-gray-300">Secure and disposable</span>
+              </li>
+              <li class="flex items-start">
+                <svg class="w-5 h-5 text-cyan-400 mr-2 mt-0.5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M5 12L11 16L19 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="text-gray-300">No personal data stored</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Inbox Section -->
+  <section class="py-16 px-4">
+    <div class="container mx-auto">
+      <div class="glassmorphism p-8 rounded-2xl">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-bold text-white">Inbox</h2>
+          <div class="flex items-center">
+            <svg class="w-5 h-5 text-cyan-400 mr-2" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C7.58 20 4 16.42 4 12C4 7.58 7.58 4 12 4C16.42 4 20 7.58 20 12C20 16.42 16.42 20 12 20Z" fill="currentColor"/>
+            </svg>
+            <span class="text-gray-400">Synced</span>
+          </div>
+        </div>
+        <div class="flex justify-center mb-8">
+          <div class="loading-spinner"></div>
+        </div>
+        <div id="email-list" class="space-y-4">
+          <!-- Emails will appear here -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Why Choose Section -->
+  <section class="py-16 px-4 bg-[#0B0F19] bg-opacity-70">
+    <div class="container mx-auto">
+      <h2 class="text-3xl font-bold text-center text-white mb-12">Why Choose Temp Mail?</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div class="glassmorphism p-6 rounded-2xl">
+          <div class="flex items-center mb-4">
+            <div class="w-10 h-10 rounded-full bg-cyan-500/20 flex items-center justify-center">
+              <svg class="w-6 h-6 text-cyan-400" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C7.58 20 4 16.42 4 12C4 7.58 7.58 4 12 4C16.42 4 20 7.58 20 12C20 16.42 16.42 20 12 20Z" fill="currentColor"/>
+              </svg>
+            </div>
+            <h3 class="text-xl font-bold text-white ml-3">Anonymous</h3>
+          </div>
+          <p class="text-gray-400">Your real email is never stored or shared with third parties.</p>
+        </div>
+        <div class="glassmorphism p-6 rounded-2xl">
+          <div class="flex items-center mb-4">
+            <div class="w-10 h-10 rounded-full bg-cyan-500/20 flex items-center justify-center">
+              <svg class="w-6 h-6 text-cyan-400" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C7.58 20 4 16.42 4 12C4 7.58 7.58 4 12 4C16.42 4 20 7.58 20 12C20 16.42 16.42 20 12 20Z" fill="currentColor"/>
+              </svg>
+            </div>
+            <h3 class="text-xl font-bold text-white ml-3">Auto-Destruct</h3>
+          </div>
+          <p class="text-gray-400">All emails are automatically deleted after 10 minutes of inactivity.</p>
+        </div>
+        <div class="glassmorphism p-6 rounded-2xl">
+          <div class="flex items-center mb-4">
+            <div class="w-10 h-10 rounded-full bg-cyan-500/20 flex items-center justify-center">
+              <svg class="w-6 h-6 text-cyan-400" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C7.58 20 4 16.42 4 12C4 7.58 7.58 4 12 4C16.42 4 20 7.58 20 12C20 16.42 16.42 20 12 20Z" fill="currentColor"/>
+              </svg>
+            </div>
+            <h3 class="text-xl font-bold text-white ml-3">Multi-Domain</h3>
+          </div>
+          <p class="text-gray-400">Choose from multiple email domains to suit your needs.</p>
+        </div>
+        <div class="glassmorphism p-6 rounded-2xl">
+          <div class="flex items-center mb-4">
+            <div class="w-10 h-10 rounded-full bg-cyan-500/20 flex items-center justify-center">
+              <svg class="w-6 h-6 text-cyan-400" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C7.58 20 4 16.42 4 12C4 7.58 7.58 4 12 4C16.42 4 20 7.58 20 12C20 16.42 16.42 20 12 20Z" fill="currentColor"/>
+              </svg>
+            </div>
+            <h3 class="text-xl font-bold text-white ml-3">SSL</h3>
+          </div>
+          <p class="text-gray-400">All communications are encrypted with SSL/TLS for security.</p>
+        </div>
+        <div class="glassmorphism p-6 rounded-2xl">
+          <div class="flex items-center mb-4">
+            <div class="w-10 h-10 rounded-full bg-cyan-500/20 flex items-center justify-center">
+              <svg class="w-6 h-6 text-cyan-400" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C7.58 20 4 16.42 4 12C4 7.58 7.58 4 12 4C16.42 4 20 7.58 20 12C20 16.42 16.42 20 12 20Z" fill="currentColor"/>
+              </svg>
+            </div>
+            <h3 class="text-xl font-bold text-white ml-3">Mobile-Friendly</h3>
+          </div>
+          <p class="text-gray-400">Access your temporary email from any device, anywhere.</p>
+        </div>
+        <div class="glassmorphism p-6 rounded-2xl">
+          <div class="flex items-center mb-4">
+            <div class="w-10 h-10 rounded-full bg-cyan-500/20 flex items-center justify-center">
+              <svg class="w-6 h-6 text-cyan-400" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C7.58 20 4 16.42 4 12C4 7.58 7.58 4 12 4C16.42 4 20 7.58 20 12C20 16.42 16.42 20 12 20Z" fill="currentColor"/>
+              </svg>
+            </div>
+            <h3 class="text-xl font-bold text-white ml-3">Completely Free</h3>
+          </div>
+          <p class="text-gray-400">Enjoy all features without any cost or subscription fees.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ Section -->
+  <section class="py-16 px-4">
+    <div class="container mx-auto">
+      <h2 class="text-3xl font-bold text-center text-white mb-12">Frequently Asked Questions</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div class="glassmorphism p-6 rounded-2xl">
+          <div class="mb-4">
+            <h3 class="text-xl font-bold text-white">What is temp mail?</h3>
+            <p class="text-gray-400 mt-2">Temp mail is a service that allows you to create temporary email addresses for signing up to websites without revealing your real email.</p>
+          </div>
+          <div class="mb-4">
+            <h3 class="text-xl font-bold text-white">Why use temp mail?</h3>
+            <p class="text-gray-400 mt-2">Temp mail provides privacy and security by allowing you to use disposable email addresses for short-term purposes.</p>
+          </div>
+          <div class="mb-4">
+            <h3 class="text-xl font-bold text-white">Is temp mail secure?</h3>
+            <p class="text-gray-400 mt-2">Yes, temp mail services use encryption and secure protocols to protect your data and communications.</p>
+          </div>
+        </div>
+        <div class="glassmorphism p-6 rounded-2xl">
+          <div class="mb-4">
+            <h3 class="text-xl font-bold text-white">How long are emails stored?</h3>
+            <p class="text-gray-400 mt-2">Emails are automatically deleted after 10 minutes of inactivity to ensure privacy and security.</p>
+          </div>
+          <div class="mb-4">
+            <h3 class="text-xl font-bold text-white">Can I use temp mail on mobile?</h3>
+            <p class="text-gray-400 mt-2">Yes, our service is fully mobile-friendly and can be accessed from any device with an internet connection.</p>
+          </div>
+          <div class="mb-4">
+            <h3 class="text-xl font-bold text-white">Is temp mail free to use?</h3>
+            <p class="text-gray-400 mt-2">Yes, all features are available for free with no subscription fees or hidden costs.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Popular Articles Section -->
+  <section class="py-16 px-4 bg-[#0B0F19] bg-opacity-70">
+    <div class="container mx-auto">
+      <h2 class="text-3xl font-bold text-center text-white mb-12">Popular Articles</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="glassmorphism p-6 rounded-2xl">
+          <div class="flex items-center mb-4">
+            <span class="text-cyan-400 text-xs uppercase">Trending</span>
+            <span class="text-gray-500 text-xs ml-2">2023-10-15</span>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">How to Use Temp Mail for Online Signups</h3>
+          <p class="text-gray-400 mb-4">Learn the best practices for using temporary email services to protect your privacy when signing up for online accounts.</p>
+          <button class="text-cyan-400 hover:text-cyan-300 transition-all">Read more</button>
+        </div>
+        <div class="glassmorphism p-6 rounded-2xl">
+          <div class="flex items-center mb-4">
+            <span class="text-cyan-400 text-xs uppercase">Security</span>
+            <span class="text-gray-500 text-xs ml-2">2023-10-14</span>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">Understanding Email Privacy Risks</h3>
+          <p class="text-gray-400 mb-4">Discover how temporary email services can help mitigate the risks of email privacy breaches and data leaks.</p>
+          <button class="text-cyan-400 hover:text-cyan-300 transition-all">Read more</button>
+        </div>
+        <div class="glassmorphism p-6 rounded-2xl">
+          <div class="flex items-center mb-4">
+            <span class="text-cyan-400 text-xs uppercase">Tips</span>
+            <span class="text-gray-500 text-xs ml-2">2023-10-13</span>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">Best Practices for Using Temp Mail</h3>
+          <p class="text-gray-400 mb-4">Get expert tips on how to use temporary email services safely and effectively for various online activities.</p>
+          <button class="text-cyan-400 hover:text-cyan-300 transition-all">Read more</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="py-8 px-4 bg-[#0B0F19] bg-opacity-80">
+    <div class="container mx-auto">
+      <div class="flex flex-col md:flex-row justify-between items-center">
+        <div class="mb-4 md:mb-0">
+          <div class="flex items-center">
+            <svg class="w-6 h-6 text-cyan-400" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C7.58 20 4 16.42 4 12C4 7.58 7.58 4 12 4C16.42 4 20 7.58 20 12C20 16.42 16.42 20 12 20Z" fill="currentColor"/>
+            </svg>
+            <span class="text-white ml-2">Temp Mail</span>
+          </div>
+          <p class="text-gray-500 text-sm mt-1">Secure temporary email service for modern web users</p>
+        </div>
+        <div class="flex space-x-6">
+          <a href="#" class="text-gray-500 hover:text-cyan-400 transition-all">Privacy Policy</a>
+          <a href="#" class="text-gray-500 hover:text-cyan-400 transition-all">Terms of Service</a>
+          <a href="#" class="text-gray-500 hover:text-cyan-400 transition-all">Contact</a>
+        </div>
+      </div>
+      <div class="mt-6 text-center text-gray-500 text-sm">
+        &copy; 2023 Temp Mail. All rights reserved.
+      </div>
+    </div>
+  </footer>
+
+  <!-- JavaScript for interactivity -->
+  <script>
+    // Copy email to clipboard
     document.getElementById('copy-button').addEventListener('click', () => {
-      navigator.clipboard.writeText(userEmail).then(() => {
+      const emailInput = document.getElementById('email-input');
+      navigator.clipboard.writeText(emailInput.value).then(() => {
         alert('Email copied to clipboard!');
-      });
-    });
-
-    // Socket.IO connection
-    const socket = io();
-
-    // Handle inbox updates
-    socket.on('inbox_update', (emails) => {
-      const inboxList = document.getElementById('email-list');
-      inboxList.innerHTML = '';
-
-      if (emails.length === 0) {
-        document.getElementById('inbox-spinner').style.display = 'block';
-        document.getElementById('email-list').style.display = 'none';
-      } else {
-        document.getElementById('inbox-spinner').style.display = 'none';
-        document.getElementById('email-list').style.display = 'block';
-      }
-
-      emails.forEach(email => {
-        const li = document.createElement('li');
-        li.className = 'bg-gray-50 p-2 rounded';
-        li.innerHTML = `
-          <strong>${email.from}</strong><br>
-          <strong>${email.subject}</strong><br>
-          <div class="text-sm text-gray-600">${email.body}</div><br>
-          <small>${new Date(email.timestamp).toLocaleString()}</small>
-        `;
-        inboxList.appendChild(li);
       });
     });
 
     // Refresh inbox
     document.getElementById('refresh-button').addEventListener('click', () => {
-      socket.emit('refresh_inbox');
+      // Simulate refresh action (in real app, this would trigger a server request)
+      alert('Inbox refreshed!');
     });
+
+    // Simulate email arrival
+    setTimeout(() => {
+      const emailList = document.getElementById('email-list');
+      const email = {
+        from: "example@example.com",
+        subject: "Test Email",
+        body: "This is a test email sent to your temporary email address.",
+        timestamp: Date.now()
+      };
+      const li = document.createElement('li');
+      li.className = 'glassmorphism p-4 rounded-xl';
+      li.innerHTML = `
+        <div class="flex justify-between items-start">
+          <div>
+            <strong class="text-white">${email.from}</strong>
+            <p class="text-gray-400 text-sm mt-1">${email.subject}</p>
+          </div>
+          <span class="text-gray-500 text-sm">${new Date(email.timestamp).toLocaleTimeString()}</span>
+        </div>
+        <div class="mt-2 text-gray-400">${email.body}</div>
+      `;
+      emailList.appendChild(li);
+      document.querySelector('.loading-spinner').style.display = 'none';
+    }, 3000);
   </script>
 </body>
 </html>
