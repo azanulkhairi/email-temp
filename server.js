@@ -4,23 +4,40 @@ const { Server } = require('socket.io');
 const smtpServer = require('smtp-server').Server;
 const { parse } = require('mailparser');
 const { v4: uuidv4 } = require('uuid');
+const sqlite3 = require('sqlite3').verbose();
 
 const app = express();
 const serverHttp = http.createServer(app);
 const io = new Server(serverHttp, { cors: { origin: '*' } });
 
-// In-memory inbox storage
+// Initialize SQLite database
+const db = new sqlite3.Database(':memory:');
+db.serialize(() => {
+  db.run(`CREATE TABLE IF NOT EXISTS emails (
+    id TEXT PRIMARY KEY,
+    from TEXT,
+    subject TEXT,
+    body TEXT,
+    timestamp INTEGER
+  )`);
+});
+
+// In-memory inbox storage (for real-time updates)
 let inbox = [];
-const inboxCleanupInterval = 10 * 60 * 1000; // 10 minutes
 
 // Function to clean up inbox
 function cleanInbox() {
   const now = Date.now();
-  inbox = inbox.filter(email => now - email.timestamp < inboxCleanupInterval);
+  db.run(`DELETE FROM emails WHERE timestamp < ${now - 10 * 60 * 1000}`);
+  inbox = [];
+  db.all(`SELECT * FROM emails ORDER BY timestamp DESC`, (err, rows) => {
+    if (err) throw err;
+    inbox = rows;
+  });
 }
 
 // Set up interval to clean inbox every 10 minutes
-setInterval(cleanInbox, inboxCleanupInterval);
+setInterval(cleanInbox, 10 * 60 * 1000);
 
 // SMTP server configuration
 const smtpServerInstance = new smtpServer({
@@ -48,6 +65,12 @@ const smtpServerInstance = new smtpServer({
         body: email.text || email.html,
         timestamp: Date.now()
       };
+      
+      // Save to SQLite database
+      db.run(`INSERT INTO emails (id, from, subject, body, timestamp) VALUES (?, ?, ?, ?, ?)`, 
+        [emailData.id, emailData.from, emailData.subject, emailData.body, emailData.timestamp]);
+      
+      // Update in-memory inbox
       inbox.push(emailData);
       io.emit('email_received', emailData);
       callback();
