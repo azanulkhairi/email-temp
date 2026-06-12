@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Temporary Email</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans">
+  <div class="container mx-auto p-4">
+    <h1 class="text-2xl font-bold mb-4">Temporary Email</h1>
+    
+    <div class="bg-white p-4 rounded shadow mb-4">
+      <p class="text-lg font-medium mb-2">Your Temporary Email:</p>
+      <div id="email-display" class="flex items-center">
+        <span id="email-address" class="text-blue-500 font-mono text-lg mr-2"></span>
+        <button id="copy-button" class="bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600">Copy</button>
+      </div>
+    </div>
+
+    <div class="bg-white p-4 rounded shadow mb-4">
+      <h2 class="text-lg font-medium mb-2">Inbox</h2>
+      <div id="inbox-spinner" class="flex justify-center items-center mb-4">
+        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+      </div>
+      <ul id="email-list" class="space-y-2"></ul>
+    </div>
+
+    <button id="refresh-button" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">Refresh Inbox</button>
+  </div>
+
+  <script>
+    // Check for existing email in localStorage
+    let userEmail = localStorage.getItem('userEmail');
+    let userTimestamp = localStorage.getItem('userTimestamp');
+
+    if (!userEmail || Date.now() - userTimestamp > 24 * 60 * 60 * 1000) {
+      // Generate new email
+      userEmail = `user${Math.random().toString(36).substring(7)}@tempmail.example`;
+      userTimestamp = Date.now();
+      localStorage.setItem('userEmail', userEmail);
+      localStorage.setItem('userTimestamp', userTimestamp);
+    }
+
+    document.getElementById('email-address').textContent = userEmail;
+
+    // Copy to clipboard
+    document.getElementById('copy-button').addEventListener('click', () => {
+      navigator.clipboard.writeText(userEmail).then(() => {
+        alert('Email copied to clipboard!');
+      });
+    });
+
+    // Socket.IO connection
+    const socket = io();
+
+    // Handle inbox updates
+    socket.on('inbox_update', (emails) => {
+      const inboxList = document.getElementById('email-list');
+      inboxList.innerHTML = '';
+
+      if (emails.length === 0) {
+        document.getElementById('inbox-spinner').style.display = 'block';
+        document.getElementById('email-list').style.display = 'none';
+      } else {
+        document.getElementById('inbox-spinner').style.display = 'none';
+        document.getElementById('email-list').style.display = 'block';
+      }
+
+      emails.forEach(email => {
+        const li = document.createElement('li');
+        li.className = 'bg-gray-50 p-2 rounded';
+        li.innerHTML = `
+          <strong>${email.from}</strong><br>
+          <strong>${email.subject}</strong><br>
+          <div class="text-sm text-gray-600">${email.body}</div><br>
+          <small>${new Date(email.timestamp).toLocaleString()}</small>
+        `;
+        inboxList.appendChild(li);
+      });
+    });
+
+    // Refresh inbox
+    document.getElementById('refresh-button').addEventListener('click', () => {
+      socket.emit('refresh_inbox');
+    });
+  </script>
+</body>
+</html>

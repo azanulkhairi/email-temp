@@ -1,0 +1,16 @@
+{
+  "name": "temporary-email-saas",
+  "version": "1.0.0",
+  "description": "A SaaS Temporary Email service with real-time email updates",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "smtp-server": "^3.1.1",
+    "mailparser": "^2.1.1",
+    "socket.io": "^4.5.4"
+  },
+  "devDependencies": {}
+}

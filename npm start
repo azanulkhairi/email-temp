@@ -1,0 +1,8 @@
+
+## Deployment
+- The app can be deployed on any server with Node.js and port 25 open for SMTP
+- Ensure the server has access to the internet for email delivery
+
+## Notes
+- Emails are stored in memory and auto-deleted after 10 minutes
+- User's temporary email is stored in browser localStorage for 24 hours
