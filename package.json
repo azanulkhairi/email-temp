@@ -7,11 +7,11 @@
     "start": "node server.js"
   },
   "dependencies": {
-    "express": "^4.18.2",
-    "smtp-server": "^3.1.1",
-    "mailparser": "^2.1.1",
-    "socket.io": "^4.5.4",
-    "sqlite3": "^4.3.0"
-  },
-  "devDependencies": {}
+    "express": "^4.22.2",
+    "mailparser": "^2.8.1",
+    "smtp-server": "^3.18.5",
+    "socket.io": "^4.8.3",
+    "sqlite3": "^6.0.1",
+    "uuid": "^14.0.0"
+  }
 }

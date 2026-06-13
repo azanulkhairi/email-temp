@@ -1,111 +1,134 @@
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
-const smtpServer = require('smtp-server').Server;
-const { parse } = require('mailparser');
-const { v4: uuidv4 } = require('uuid');
+const SMTPServer = require('smtp-server').SMTPServer;
+const { simpleParser } = require('mailparser');
 const sqlite3 = require('sqlite3').verbose();
+const path = require('path');
 
 const app = express();
 const serverHttp = http.createServer(app);
 const io = new Server(serverHttp, { cors: { origin: '*' } });
 
-// Initialize SQLite database
-const db = new sqlite3.Database(':memory:');
+// ----------------------------------------------------
+// 1. INITIALIZE DATABASE (SQLite Persistent)
+// ----------------------------------------------------
+const db = new sqlite3.Database(path.join(__dirname, 'tempmail.db'));
+
 db.serialize(() => {
   db.run(`CREATE TABLE IF NOT EXISTS emails (
     id TEXT PRIMARY KEY,
-    from TEXT,
+    [from] TEXT, 
     subject TEXT,
     body TEXT,
     timestamp INTEGER
   )`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_timestamp ON emails(timestamp)`);
 });
 
-// In-memory inbox storage (for real-time updates)
 let inbox = [];
 
-// Function to clean up inbox
+// FUNGSI MEMBERSIHKAN EMAIL JADI 3 JAM
 function cleanInbox() {
   const now = Date.now();
-  db.run(`DELETE FROM emails WHERE timestamp < ${now - 10 * 60 * 1000}`);
-  inbox = [];
-  db.all(`SELECT * FROM emails ORDER BY timestamp DESC`, (err, rows) => {
-    if (err) throw err;
-    inbox = rows;
+  const cutoff = now - 3 * 60 * 60 * 1000; // 3 Jam dalam milidetik
+  
+  db.run(`DELETE FROM emails WHERE timestamp < ?`, [cutoff], function(err) {
+    if (err) {
+      console.error("⚠️ [CRON] Gagal membersihkan DB:", err.message);
+      return;
+    }
+    
+    db.all(`SELECT * FROM emails ORDER BY timestamp DESC LIMIT 50`, (err, rows) => {
+      if (!err) {
+        inbox = rows;
+        io.emit('inbox_update', inbox);
+      }
+    });
   });
 }
+// Jalankan pengecekan rutin setiap 5 menit untuk membuang email yang sudah melewati batas 3 jam
+setInterval(cleanInbox, 5 * 60 * 1000);
 
-// Set up interval to clean inbox every 10 minutes
-setInterval(cleanInbox, 10 * 60 * 1000);
+// Load data awal
+db.all(`SELECT * FROM emails ORDER BY timestamp DESC LIMIT 50`, (err, rows) => {
+  if (!err && rows) inbox = rows;
+});
 
-// SMTP server configuration
-const smtpServerInstance = new smtpServer({
-  disabled: false,
-  hostname: 'localhost',
-  port: 25,
+// ----------------------------------------------------
+// 2. CONFIGURATION SMTP SERVER (PORT 25)
+// ----------------------------------------------------
+const smtpServerInstance = new SMTPServer({
   secure: false,
-  logger: true,
-  onMailbox: async (session, callback) => {
-    const stream = session.stream();
-    const parser = parse();
-    const buffers = [];
+  disabledCommands: ['AUTH', 'STARTTLS'],
+  name: 'mail.yourdomain.com', 
+  size: 10 * 1024 * 1024, 
+  
+  onAuth(auth, session, callback) { return callback(null, { user: 'anonymous' }); },
+  onMailFrom(address, session, callback) { return callback(); },
+  onRcptTo(address, session, callback) { return callback(); },
+  
+  onData(stream, session, callback) {
+    try {
+      simpleParser(stream, {}, (err, parsed) => {
+        if (err) {
+          console.error('❌ [SMTP] Parsing Error:', err);
+          return callback(err);
+        }
 
-    stream.on('data', (chunk) => {
-      buffers.push(chunk);
-    });
+        const safeId = 'msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
 
-    stream.on('end', async () => {
-      const buffer = Buffer.concat(buffers);
-      const email = await parser.parse(buffer);
-      const emailData = {
-        id: uuidv4(),
-        from: email.from[0].address,
-        subject: email.subject,
-        body: email.text || email.html,
-        timestamp: Date.now()
-      };
-      
-      // Save to SQLite database
-      db.run(`INSERT INTO emails (id, from, subject, body, timestamp) VALUES (?, ?, ?, ?, ?)`, 
-        [emailData.id, emailData.from, emailData.subject, emailData.body, emailData.timestamp]);
-      
-      // Update in-memory inbox
-      inbox.push(emailData);
-      io.emit('email_received', emailData);
-      callback();
-    });
+        const emailData = {
+          id: safeId,
+          from: parsed.from ? parsed.from.text : 'Unknown Sender',
+          subject: parsed.subject || '(No Subject)',
+          body: parsed.text || parsed.html || '(Pesan Kosong)',
+          timestamp: Date.now()
+        };
 
-    stream.on('error', (err) => {
-      console.error('SMTP stream error:', err);
-      callback();
-    });
+        db.run(`INSERT INTO emails (id, [from], subject, body, timestamp) VALUES (?, ?, ?, ?, ?)`, 
+          [emailData.id, emailData.from, emailData.subject, emailData.body, emailData.timestamp], 
+          function(dbErr) {
+            if (dbErr) {
+              console.error("❌ [DB] Insert Error:", dbErr.message);
+              return callback(dbErr);
+            }
+
+            inbox.unshift(emailData);
+            if (inbox.length > 100) inbox.pop(); 
+            
+            io.emit('inbox_update', inbox);
+            console.log(`📧 [SMTP] Email masuk untuk: ${parsed.to ? parsed.to.text : 'Unknown'} dari: ${emailData.from}`);
+            return callback(null, "Message accepted"); 
+          }
+        );
+      });
+    } catch (fatalErr) {
+      console.error("❌ [SMTP] Fatal Error:", fatalErr);
+      return callback(fatalErr);
+    }
   }
 });
 
-// Serve static files
-app.use(express.static('public'));
+app.use(express.static(path.join(__dirname, 'public')));
 
-// Socket.IO connection
+// ----------------------------------------------------
+// 3. SOCKET.IO CONNECTION
+// ----------------------------------------------------
 io.on('connection', (socket) => {
-  console.log('Client connected');
-
-  // Send current inbox to client
   socket.emit('inbox_update', inbox);
-
-  // Handle refresh request
   socket.on('refresh_inbox', () => {
     socket.emit('inbox_update', inbox);
   });
-
-  socket.on('disconnect', () => {
-    console.log('Client disconnected');
-  });
 });
 
-// Start servers
-const PORT = 3000;
-serverHttp.listen(PORT, () => {
-  console.log(`HTTP server running on http://localhost:${PORT}`);
-  console.log(`SMTP server running on port 25`);
+const HTTP_PORT = 80;   
+const SMTP_PORT = 25;   
+
+serverHttp.listen(HTTP_PORT, '0.0.0.0', () => {
+  console.log(`🌐 [PROD] Web Frontend jalan di port ${HTTP_PORT}`);
+});
+
+smtpServerInstance.listen(SMTP_PORT, '0.0.0.0', () => {
+  console.log(`📧 [PROD] Mail SMTP Server jalan di port ${SMTP_PORT}`);
 });
