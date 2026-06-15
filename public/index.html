@@ -4,29 +4,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   
-  <!-- SEO Meta Tags Utama -->
   <title>Your Temporary Mail - Free Disposable Temporary Anonymous Email</title>
   <meta name="description" content="Protect your privacy with Your Temporary Mail. Generate instant, anonymous, and secure disposable temporary email addresses to block spam, phishing, and unwanted newsletters." />
   <meta name="keywords" content="Your Temporary Mail, temporary email, disposable email, anonymous email, throwaway email, free Your Temporary Mail, secure inbox" />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://minitts.net/" />
+  <link class="canonical" href="https://minitts.net/" />
 
-  <!-- Open Graph / Meta Facebook & WhatsApp -->
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Your Temporary Mail - Free Disposable Temporary Anonymous Email" />
   <meta property="og:description" content="Generate instant, anonymous, and secure disposable temporary email addresses to safeguard your primary inbox from spam." />
   <meta property="og:url" content="https://minitts.net/" />
   <meta property="og:site_name" content="Your Temporary Mail" />
 
-  <!-- Twitter Card Meta Tags -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Your Temporary Mail - Free Disposable Temporary Anonymous Email" />
   <meta name="twitter:description" content="Protect your online identity with disposable email inboxes. Active instantly, automatic destruction, completely secure." />
 
-  <!-- Fonts & Tailwind CSS -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
-  
+<!--google ads-->
+ <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6263223131144790"
+     crossorigin="anonymous"></script> 
   <style>
     /* Glassmorphism Premium Styles */
     .glassmorphism {
@@ -94,6 +92,15 @@
       100% { transform: rotate(360deg); }
     }
   </style>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-RK3KFS41W9"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-RK3KFS41W9');
+</script>
 </head>
 <body class="bg-gradient-to-br from-[#0B0F19] via-[#111827] to-[#1A202C] text-gray-300 font-sans min-h-screen">
 
@@ -114,7 +121,6 @@
   </header>
 
   <main>
-    <!-- Hero / Generator Section -->
     <section class="pt-32 pb-6 px-4">
       <div class="container mx-auto max-w-4xl text-center">
         <h1 class="text-4xl md:text-5xl font-extrabold mb-4 text-white font-['Plus_Jakarta_Sans'] tracking-tight">
@@ -152,7 +158,6 @@
       </div>
     </section>
 
-    <!-- Inbox Section -->
     <section class="pb-10 px-4">
       <div class="container mx-auto max-w-4xl">
         <div class="glassmorphism p-6 md:p-8 rounded-2xl min-h-[300px] flex flex-col">
@@ -183,7 +188,6 @@
       </div>
     </section>
 
-    <!-- Content / Branding Value Section -->
     <section class="py-20 border-t border-gray-900/60 bg-[#0B0F19]/40">
       <div class="container mx-auto max-w-5xl px-5 text-center">
         <h2 class="text-3xl font-extrabold text-white mb-4 font-['Plus_Jakarta_Sans']">Why Use Our Temporary Email?</h2>
@@ -217,7 +221,6 @@
       </div>
     </div>
 
-    <!-- Features Grid Section -->
     <section class="py-20 border-t border-gray-900/60">
       <div class="container mx-auto max-w-5xl px-5">
         <div class="text-center mb-16">
@@ -237,7 +240,7 @@
             <p class="text-gray-400 text-xs leading-relaxed">Inboxes are automatically deleted after 3 hours. All stored communications are irreversibly deleted from the server.</p>
           </div>
           <div class="glass-card border border-gray-800/60">
-            <div class="text-cyan-400 bg-cyan-500/5 w-10 h-10 rounded-lg flex items-center justify-center mb-4 text-lg border border-cyan-500/10">👤</div>
+            <div class="text-cyan-400 bg-cyan-500/5 w-10 h-10 rounded-lg flex items-center justify-center mb-4 text-lg border border-cyan-500/10">🔑</div>
             <h3 class="font-bold text-white text-base mb-2 font-['Plus_Jakarta_Sans']">Multi-Domain Pools</h3>
             <p class="text-gray-400 text-xs leading-relaxed">Interchangeable official domain suffixes to help bypass corporate firewall restrictions or strict service registries.</p>
           </div>
@@ -260,7 +263,6 @@
       </div>
     </section>
 
-    <!-- Professional FAQ Section (Optimized for SEO Ranking) -->
     <section class="py-20 border-t border-gray-900/60 bg-[#0B0F19]/20">
       <div class="container mx-auto max-w-3xl px-5">
         <h2 class="text-3xl font-extrabold text-white text-center mb-2 font-['Plus_Jakarta_Sans']">Frequently Asked Questions</h2>
@@ -310,7 +312,6 @@
       </div>
     </section>
 
-    <!-- Articles Section -->
     <section class="py-20 border-t border-gray-900/60 pb-24">
       <div class="container mx-auto max-w-5xl px-5">
         <h2 class="text-3xl font-extrabold text-white text-center mb-2 font-['Plus_Jakarta_Sans']">Popular Articles</h2>
@@ -370,11 +371,10 @@
     </div>
   </footer>
 
-  <!-- Scripts Logic Injection -->
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
-    const DOMAIN_NAME = "@minitts.net"; 
+    const DOMAIN_NAME = "@free-temp-mail.tech"; 
     
     const emailInput = document.getElementById('email-input');
     const connectionStatus = document.getElementById('connection-status');
@@ -383,14 +383,32 @@
     const inboxCountBadge = document.getElementById('inbox-count');
     const genIcon = document.getElementById('gen-icon');
 
+    // Variabel state lokal penampung email khusus pengguna ini saja
+    let currentInbox = [];
+
+    // Fungsi pengunci Kamar / Room Socket khusus alamat email ini
+    function updateSocketRoom(email) {
+      if (socket.connected && email) {
+        console.log('🔒 Mendaftarkan diri ke room khusus:', email);
+        socket.emit('join_room', email.toLowerCase().trim());
+      }
+    }
+
     function generateNewEmail() {
       const randomUser = 'tmp_' + Math.random().toString(36).substring(2, 11);
       const fullEmail = randomUser + DOMAIN_NAME;
       localStorage.setItem('vps_temp_email', fullEmail);
       emailInput.value = fullEmail;
-      renderInbox([]);
+      
+      // Bersihkan inbox lama karena alamat email telah berganti
+      currentInbox = [];
+      renderInbox(currentInbox);
+
+      // Sinkronisasikan kamar socket baru ke server
+      updateSocketRoom(fullEmail);
     }
 
+    // Eksekusi inisialisasi awal alamat email
     if (!localStorage.getItem('vps_temp_email')) {
       generateNewEmail();
     } else {
@@ -403,9 +421,26 @@
       setTimeout(() => { genIcon.classList.remove('animate-spin'); }, 600);
     });
 
+    // Event Handler saat WebSocket sukses terhubung
     socket.on('connect', () => {
       connectionStatus.textContent = "Live Connected";
       connectionStatus.className = "text-xs px-3 py-1 rounded-full bg-green-500/20 text-green-400 border border-green-500/30";
+      
+      // Amankan kamar menggunakan email aktif saat ini
+      const savedEmail = localStorage.getItem('vps_temp_email');
+      updateSocketRoom(savedEmail);
+
+      // PERBAIKAN: Jika inbox kosong, langsung hilangkan loader "Generating" 
+      // dan tampilkan text siap tunggu pesan masuk agar tidak stuck
+      if (currentInbox.length === 0) {
+        spinnerArea.classList.add('hidden');
+        emailListContainer.classList.remove('hidden');
+        emailListContainer.innerHTML = `
+          <div class="text-center text-gray-500 py-12 font-medium text-sm">
+            Waiting for incoming messages...
+          </div>
+        `;
+      }
     });
 
     socket.on('disconnect', () => {
@@ -413,14 +448,50 @@
       connectionStatus.className = "text-xs px-3 py-1 rounded-full bg-red-500/20 text-red-400 border border-red-500/30";
     });
 
+
+    // ISOLASI KOTAK MASUK: Menangkap data email khusus
+    // ISOLASI KOTAK MASUK: Menangkap data email khusus
     socket.on('inbox_update', (inboxData) => {
-      renderInbox(inboxData);
+      console.log('📩 Data email masuk diterima frontend:', inboxData);
+      
+      const newEmails = Array.isArray(inboxData) ? inboxData : [inboxData];
+      const currentEmailStr = emailInput.value.toLowerCase().trim();
+      
+      newEmails.forEach(newEmail => {
+        // Ambil alamat email tujuan, amankan jika null/undefined
+        let targetEmailStr = newEmail.to ? newEmail.to.toLowerCase().trim() : '';
+
+        // JIKA BACKEND MENGIRIM FORMAT BERBENTUK "Nama <email@domain.com>" ATAU "<email@domain.com>"
+        // Kita bersihkan tanda kurung siku agar menyisakan teks email murni saja
+        if (targetEmailStr.includes('<') && targetEmailStr.includes('>')) {
+          const match = targetEmailStr.match(/<([^>]+)>/);
+          if (match && match[1]) {
+            targetEmailStr = match[1].toLowerCase().trim();
+          }
+        }
+
+        // Jalankan pencocokan data atau toleransi jika backend sudah mengisolasi per-room
+        // Jika COCOK, atau jika properti 'to' kosong (berarti backend menyerahkan filtrasi penuh pada Room Socket)
+        if (targetEmailStr === currentEmailStr || targetEmailStr === '') {
+          // Buat ID unik cadangan jika backend tidak menyuplai properti email.id
+          const emailId = newEmail.id || (newEmail.timestamp + '_' + Math.random().toString(36).substr(2, 5));
+          
+          const isExist = currentInbox.some(e => (e.id && e.id === emailId) || (e.timestamp === newEmail.timestamp && e.subject === newEmail.subject));
+          if (!isExist) {
+            // Pasangkan ID cadangan jika kosong agar logic rendering aman
+            newEmail.id = emailId;
+            currentInbox.unshift(newEmail); // Taruh email paling baru di baris paling atas
+          }
+        }
+      });
+
+      // Paksa render isi kotak masuk terbaru
+      renderInbox(currentInbox);
     });
 
     function renderInbox(emails) {
       if (!emails || emails.length === 0) {
-        spinnerArea.classList.remove('hidden');
-        emailListContainer.classList.add('hidden');
+        // Biarkan teks "Waiting for incoming messages..." tetap aktif di layar jika kosong
         inboxCountBadge.textContent = "0";
         return;
       }

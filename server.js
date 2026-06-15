@@ -8,7 +8,11 @@ const path = require('path');
 
 const app = express();
 const serverHttp = http.createServer(app);
-const io = new Server(serverHttp, { cors: { origin: '*' } });
+
+//  PERBAIKAN 1: Menggunakan serverHttp yang benar
+const io = new Server(serverHttp, {
+  cors: { origin: "*" }
+});
 
 // ----------------------------------------------------
 // 1. INITIALIZE DATABASE (SQLite Persistent)
@@ -16,9 +20,11 @@ const io = new Server(serverHttp, { cors: { origin: '*' } });
 const db = new sqlite3.Database(path.join(__dirname, 'tempmail.db'));
 
 db.serialize(() => {
+  //  PERBAIKAN 3: Menambahkan kolom [to] ke dalam struktur tabel
   db.run(`CREATE TABLE IF NOT EXISTS emails (
     id TEXT PRIMARY KEY,
     [from] TEXT, 
+    [to] TEXT,
     subject TEXT,
     body TEXT,
     timestamp INTEGER
@@ -47,7 +53,7 @@ function cleanInbox() {
     });
   });
 }
-// Jalankan pengecekan rutin setiap 5 menit untuk membuang email yang sudah melewati batas 3 jam
+// Jalankan pengecekan rutin setiap 5 menit
 setInterval(cleanInbox, 5 * 60 * 1000);
 
 // Load data awal
@@ -67,46 +73,55 @@ const smtpServerInstance = new SMTPServer({
   onAuth(auth, session, callback) { return callback(null, { user: 'anonymous' }); },
   onMailFrom(address, session, callback) { return callback(); },
   onRcptTo(address, session, callback) { return callback(); },
-  
   onData(stream, session, callback) {
-    try {
-      simpleParser(stream, {}, (err, parsed) => {
-        if (err) {
-          console.error('❌ [SMTP] Parsing Error:', err);
-          return callback(err);
-        }
+    simpleParser(stream, {})
+    .then((parsed) => {
+      const safeId = 'msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+      
+      //  PERBAIKAN 2a: Definisikan alamat email penerima dengan aman
+      const recipientEmail = parsed.to ? parsed.to.text.toLowerCase().trim() : '';
 
-        const safeId = 'msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+      const emailData = {
+        id: safeId,
+        from: parsed.from ? parsed.from.text : 'Unknown Sender',
+        to: recipientEmail,
+        subject: parsed.subject || '(No Subject)',
+        body: parsed.text || parsed.html || '(Pesan Kosong)',
+        timestamp: Date.now()
+      };
 
-        const emailData = {
-          id: safeId,
-          from: parsed.from ? parsed.from.text : 'Unknown Sender',
-          subject: parsed.subject || '(No Subject)',
-          body: parsed.text || parsed.html || '(Pesan Kosong)',
-          timestamp: Date.now()
-        };
-
-        db.run(`INSERT INTO emails (id, [from], subject, body, timestamp) VALUES (?, ?, ?, ?, ?)`, 
-          [emailData.id, emailData.from, emailData.subject, emailData.body, emailData.timestamp], 
-          function(dbErr) {
-            if (dbErr) {
-              console.error("❌ [DB] Insert Error:", dbErr.message);
-              return callback(dbErr);
-            }
-
-            inbox.unshift(emailData);
-            if (inbox.length > 100) inbox.pop(); 
-            
-            io.emit('inbox_update', inbox);
-            console.log(`📧 [SMTP] Email masuk untuk: ${parsed.to ? parsed.to.text : 'Unknown'} dari: ${emailData.from}`);
-            return callback(null, "Message accepted"); 
+      // Simpan data email ke SQLite database
+      db.run(
+        `INSERT INTO emails (id, [from], [to], subject, body, timestamp) VALUES (?, ?, ?, ?, ?, ?)`, 
+        [emailData.id, emailData.from, emailData.to, emailData.subject, emailData.body, emailData.timestamp], 
+        function(dbErr) {
+          if (dbErr) {
+            console.error("❌ [DB] Insert Error:", dbErr.message);
+            return callback(dbErr);
           }
-        );
-      });
-    } catch (fatalErr) {
-      console.error("❌ [SMTP] Fatal Error:", fatalErr);
-      return callback(fatalErr);
-    }
+
+          // Masukkan ke memori antrean inbox teratas (maksimal 100 item)
+          if (typeof inbox !== 'undefined'){
+             inbox.unshift(emailData);
+             if (inbox.length > 100) inbox.pop();
+          } 
+          
+          if (typeof io !== 'undefined' ){
+            //  PERBAIKAN 2b: Kirim data secara privat ke kamar email yang dituju saja
+            io.to(recipientEmail).emit('inbox_update', [emailData]);
+          }
+
+          console.log(`📧 [SMTP] Email masuk untuk: ${recipientEmail} dari: ${emailData.from}`);
+
+          // Beritahu SMTP server pengirim bahwa email sukses diterima
+          return callback(null, "Message accepted"); 
+        }
+      );
+    })
+    .catch((err) => {
+      console.error('❌ [SMTP] Parsing Error:', err);
+      return callback(err);
+    });
   }
 });
 
@@ -116,13 +131,21 @@ app.use(express.static(path.join(__dirname, 'public')));
 // 3. SOCKET.IO CONNECTION
 // ----------------------------------------------------
 io.on('connection', (socket) => {
-  socket.emit('inbox_update', inbox);
-  socket.on('refresh_inbox', () => {
-    socket.emit('inbox_update', inbox);
+  console.log('💡 Pengunjung web terhubung:', socket.id);
+
+  socket.on('join_room', (emailUser) => {
+    if (emailUser) {
+      socket.join(emailUser.toLowerCase().trim());
+      console.log(`🔒 Socket ${socket.id} bergabung ke kamar: ${emailUser}`);
+    }
+  });
+
+  socket.on('disconnect', () => {
+    console.log('🔌 Pengunjung terputus:', socket.id);
   });
 });
 
-const HTTP_PORT = 80;   
+const HTTP_PORT = 3000;   
 const SMTP_PORT = 25;   
 
 serverHttp.listen(HTTP_PORT, '0.0.0.0', () => {
